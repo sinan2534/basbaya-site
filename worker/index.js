@@ -29,6 +29,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/api/siparis') return handleOrder(request, env);
+    if (url.pathname === '/api/siparis/test') return handleTest(env);
     return env.ASSETS.fetch(request);
   }
 };
@@ -37,6 +38,24 @@ function json(body, status = 200, origin) {
   const h = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
   if (origin) { h['Access-Control-Allow-Origin'] = origin; h['Vary'] = 'Origin'; }
   return new Response(JSON.stringify(body), { status, headers: h });
+}
+
+// Ayar testi: basbaya.com/api/siparis/test — mesaj göndermez, token'ı göstermez; sadece ayarların doğru olup olmadığını söyler.
+async function handleTest(env) {
+  const out = { worker: true, TG_TOKEN: env.TG_TOKEN ? 'var' : 'YOK', TG_CHAT_ID: env.TG_CHAT_ID ? 'var' : 'YOK' };
+  if (env.TG_TOKEN) {
+    const tok = String(env.TG_TOKEN).trim();
+    if (tok !== env.TG_TOKEN) out.uyari = 'TG_TOKEN başında/sonunda boşluk var';
+    try {
+      const me = await (await fetch(`https://api.telegram.org/bot${tok}/getMe`)).json();
+      out.bot = me.ok ? '@' + ((me.result && me.result.username) || '?') + ' (token doğru)' : 'TOKEN HATALI: ' + (me.description || 'bilinmiyor');
+      if (me.ok && env.TG_CHAT_ID) {
+        const ch = await (await fetch(`https://api.telegram.org/bot${tok}/getChat?chat_id=${encodeURIComponent(String(env.TG_CHAT_ID).trim())}`)).json();
+        out.sohbet = ch.ok ? 'bulundu, bildirim gidebilir' : 'BULUNAMADI: ' + (ch.description || '') + ' → TG_CHAT_ID yanlış olabilir ya da bota Start/mesaj yazılmamış';
+      }
+    } catch (e) { out.bot = 'Telegram\'a ulaşılamadı'; }
+  }
+  return json(out, 200);
 }
 
 const r2 = n => Math.round(n * 100) / 100;
@@ -104,9 +123,9 @@ async function handleOrder(request, env) {
     note ? `📝 ${note}` : null
   ].filter(l => l !== null).join('\n');
 
-  const tg = await fetch(`https://api.telegram.org/bot${env.TG_TOKEN}/sendMessage`, {
+  const tg = await fetch(`https://api.telegram.org/bot${String(env.TG_TOKEN).trim()}/sendMessage`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ chat_id: env.TG_CHAT_ID, text, disable_web_page_preview: true })
+    body: JSON.stringify({ chat_id: String(env.TG_CHAT_ID).trim(), text, disable_web_page_preview: true })
   }).catch(() => null);
   if (!tg || !tg.ok) return json({ ok: false, error: 'telegram' }, 502, origin);
   return json({ ok: true, total }, 200, origin);
