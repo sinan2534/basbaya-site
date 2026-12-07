@@ -1,0 +1,7 @@
+wrangler.jsonc
+worker/
+.assetsignore
+.git/
+.github/
+KURULUM.txt
+index (*).html
