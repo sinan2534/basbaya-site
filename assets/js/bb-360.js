@@ -18,11 +18,18 @@
     loading: '3D model yükleniyor…', swipe: '↔ Kaydır: renkler',
     cA: ['Siyah', 'Beyaz', 'Lacivert', 'Turuncu', 'Yeşil', 'Mor'], cB: ['Turuncu', 'Lacivert', 'Mor', 'Siyah', 'Yeşil']
   };
+  // Sepetteki renk adları her iki dilde Türkçe tutulur (sepet ekranda dile göre çevirir)
+  var KA = ['Siyah', 'Beyaz', 'Lacivert', 'Turuncu', 'Yeşil', 'Mor'], KB = ['Turuncu', 'Lacivert', 'Mor', 'Siyah', 'Yeşil'];
   var HA = ['#202024', '#EEEDE8', '#1E3A8A', '#F27A1A', '#3E6B2A', '#6D2BB8'];
   var HB = ['#F27A1A', '#1E3A8A', '#6D2BB8', '#1B1B1F', '#3E6B2A'];
   var FB = ['turuncu', 'lacivert', 'mor', 'siyah', 'yesil'];
   var STORE = 'https://www.trendyol.com/magaza/basbaya-m-1345724';
   var FOLD = 'https://www.trendyol.com/pd/basbaya/katlanabilir-masaustu-telefon-standi-kompakt-tasinabilir-telefon-tutucu-p-1216290223';
+  // Sepet (bb-cart.js): ürünün fiyatı girilmişse "Sepete ekle" çıkar (Türkçe ve İngilizce sayfalar)
+  function canCart(id) {
+    var c = window.BBCart && window.BBCart.config && window.BBCart.config.products[id];
+    return !!(c && c.price != null);
+  }
 
   var css = '.b360{max-width:1240px;margin:0 auto;padding:24px 32px 72px;font-family:inherit;color:#0A1433}' +
     '.b360 .k{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;border:1px solid #DCE1EB;border-radius:999px;padding:7px 14px;background:#fff;color:#4A5578}' +
@@ -44,6 +51,8 @@
     '.b360 .sw button.on{box-shadow:0 0 0 2.5px #0A1433}' +
     '.b360 .bt{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}' +
     '.b360 .ty{background:#F27A1A;color:#fff;font-weight:700;font-size:15px;border-radius:999px;padding:12px 20px;text-decoration:none}.b360 .ty:hover{background:#E0650A}' +
+    '.b360 a.ar{text-decoration:none;display:inline-block}' +
+    '.b360 .bbk-step{flex:1 1 200px;min-width:200px;max-width:260px}' +
     '.b360 .ar{background:#fff;color:#0A1433;border:1.5px solid #0A1433;font:inherit;font-weight:700;font-size:15px;border-radius:999px;padding:11px 18px;cursor:pointer}' +
     '@media(max-width:860px){.b360{padding:8px 20px 56px}.b360 .g{grid-template-columns:1fr}}';
 
@@ -57,30 +66,42 @@
   }
 
   function build() {
+    var CART_A = canCart('telefon-tablet-standi'), CART_B = canCart('katlanabilir-stand');
     var s = document.createElement('section'); s.className = 'b360'; s.id = 'urun-360';
     s.innerHTML = '<span class="k">' + T.kick + '</span><h2>' + T.h + '</h2><p class="s">' + T.sub + '</p><div class="g">' +
       '<div class="c"><div class="v"><span class="bd">3D · 360°</span>' +
       '<model-viewer src="/assets/models/telefon-standi.glb" alt="' + T.aName + '" camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="0" rotation-per-second="24deg" interaction-prompt="none" shadow-intensity="1" shadow-softness="0.9" exposure="1.1" environment-image="neutral" camera-orbit="55deg 68deg auto" ar ar-modes="webxr scene-viewer quick-look" loading="lazy">' +
       '<button slot="ar-button" style="display:none"></button></model-viewer><span class="pill">' + T.hint + '</span></div>' +
       '<div class="i"><p class="n">' + T.aName + '</p><p class="d">' + T.aDesc + '</p><div class="l">' + T.color + ' · <b class="cnA"></b></div><div class="swA"></div>' +
-      '<div class="bt"><a class="ty" href="' + STORE + '" target="_blank" rel="noopener">' + T.buy + '</a><button type="button" class="ar">' + T.ar + '</button></div></div></div>' +
+      '<div class="bt">' + (CART_A ? '<span class="bbk-step cartA" data-id="telefon-tablet-standi" data-variant="' + KA[0] + '"></span>' : '') +
+      '<a class="' + (CART_A ? 'ar' : 'ty') + '" href="' + STORE + '" target="_blank" rel="noopener">' + T.buy + '</a><button type="button" class="ar arb">' + T.ar + '</button></div></div></div>' +
       '<div class="c"><div class="ph">' + FB.map(function (f, i) { return '<img src="/assets/img/katlanabilir-' + f + '.webp" alt="' + T.bName + ' – ' + T.cB[i] + '" loading="lazy"' + (i === 0 ? ' class="on"' : '') + '>'; }).join('') +
       '<span class="pill">' + T.swipe + '</span></div>' +
       '<div class="i"><p class="n">' + T.bName + '</p><p class="d">' + T.bDesc + '</p><div class="l">' + T.color + ' · <b class="cnB"></b></div><div class="swB"></div>' +
-      '<div class="bt"><a class="ty" href="' + FOLD + '" target="_blank" rel="noopener">' + T.buy + '</a></div></div></div></div>';
+      '<div class="bt">' + (CART_B ? '<span class="bbk-step cartB" data-id="katlanabilir-stand" data-variant="' + KB[0] + '"></span>' : '') +
+      '<a class="' + (CART_B ? 'ar' : 'ty') + '" href="' + FOLD + '" target="_blank" rel="noopener">' + T.buy + '</a></div></div></div></div>';
 
     // 3D card
     var mv = s.querySelector('model-viewer'), ca = 0, swA = swatches(T.cA, HA, function (i) { ca = i; paintA(); });
     s.querySelector('.swA').replaceWith(swA);
     function paintA() {
       s.querySelector('.cnA').textContent = T.cA[ca];
+      var stA = s.querySelector('.cartA'); if (stA) { stA.setAttribute('data-variant', KA[ca]); window.BBCart && window.BBCart.refresh(); }
       [].forEach.call(swA.children, function (b, k) { b.classList.toggle('on', k === ca); });
       try { if (mv.model) mv.model.materials.forEach(function (m) { m.pbrMetallicRoughness.setBaseColorFactor(HA[ca]); m.pbrMetallicRoughness.setRoughnessFactor(0.6); }); } catch (e) {}
     }
     mv.addEventListener('load', paintA); paintA();
     mv.addEventListener('camera-change', function (e) { if (e.detail && e.detail.source === 'user') s.querySelector('.v .pill').style.opacity = 0; });
-    var arb = s.querySelector('.ar');
-    arb.onclick = function () { if (mv.canActivateAR) mv.activateAR(); else { arb.textContent = EN ? 'Open on your phone for AR' : 'AR için telefondan açın'; setTimeout(function () { arb.textContent = T.ar; }, 2500); } };
+    var arb = s.querySelector('.arb');
+    var MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    arb.onclick = function () {
+      if (mv.canActivateAR) { mv.activateAR(); return; }
+      // Telefonda ama AR açılamıyorsa: genelde Instagram/Facebook gibi uygulama içi tarayıcıdır
+      var msg = MOBILE
+        ? (EN ? 'AR needs Chrome (Android) or Safari (iPhone): open this page there' : 'AR için sayfayı Chrome (Android) ya da Safari’de (iPhone) açın')
+        : (EN ? 'Open on your phone for AR' : 'AR için telefondan açın');
+      arb.textContent = msg; setTimeout(function () { arb.textContent = T.ar; }, 3500);
+    };
 
     // colour gallery
     var im = s.querySelectorAll('.ph img'), cb = 0, swB = swatches(T.cB, HB, function (i) { go(i); });
@@ -90,8 +111,11 @@
       [].forEach.call(im, function (x, k) { x.classList.toggle('on', k === cb); });
       [].forEach.call(swB.children, function (b, k) { b.classList.toggle('on', k === cb); });
       s.querySelector('.cnB').textContent = T.cB[cb];
+      var stB = s.querySelector('.cartB'); if (stB) { stB.setAttribute('data-variant', KB[cb]); window.BBCart && window.BBCart.refresh(); }
     }
     go(0);
+
+    // Sepete ekle / adet kutusu bb-cart.js tarafından çiziliyor (seçili renge göre)
     var ph = s.querySelector('.ph'), x0 = null;
     ph.addEventListener('pointerdown', function (e) { x0 = e.clientX; });
     window.addEventListener('pointerup', function (e) {
