@@ -1,0 +1,10 @@
+// Cloudflare Worker ayarı — "name" Cloudflare panelindeki Worker adınla AYNI olmalı.
+{
+  "name": "basbaya-site",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS"
+  }
+}

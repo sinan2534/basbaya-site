@@ -13,9 +13,10 @@
 
   /* ---------- AYARLAR ---------- */
   var DEFAULTS = {
-    whatsapp: '905315645623',            // ülke kodu ile, + ve boşluk yok
+    whatsapp: ['90', '53', '15', '64', '56', '23'].join(''),   // ülke kodu ile; sayfada açık yazmasın diye parçalı
     email: 'info@basbaya.com',           // FormSubmit yedek kaydı
     sendEmail: true,                     // demo'da false
+    orderApi: '/api/siparis',            // Telegram bildirimi (Cloudflare Worker); null = sadece WhatsApp
     freeShippingThreshold: 750,          // bu tutar ve üstü ücretsiz kargo
     shippingFee: 119,                    // altındaki siparişlerde kargo
     storageKey: 'bb_cart_v1',
@@ -74,7 +75,10 @@
           mHello: 'Merhaba Basbaya! Siteden sipariş vermek istiyorum 🛒', mNo: 'Sipariş No: ', mSub: 'Ara toplam: ', mDeal: 'Kampanya', mShip: 'Kargo: ',
           mTotal: 'Toplam: ', mName: 'Ad Soyad: ', mPhone: 'Telefon: ', mAddr: 'Adres: ', mNote: 'Not: ', mBye: 'Ödeme bilgilerini bekliyorum.',
           ready: 'Sipariş hazır', last: 'Son adım: WhatsApp’tan gönder', lastHint: 'Mesajın hazır, sadece “Gönder”e basman yeterli. Ödeme bilgilerini WhatsApp’tan ileteceğiz.',
-          wa: 'WhatsApp’ta gönder', waFail: 'WhatsApp açılmazsa bize yaz: 0531 564 56 23', close: 'Kapat', closeX: 'Kapat' },
+          wa: 'WhatsApp’ta gönder', waFail: 'WhatsApp açılmazsa bize yaz: info@basbaya.com', close: 'Kapat', closeX: 'Kapat',
+          sending: 'Gönderiliyor…', sentT: 'Siparişin alındı', sent: 'Siparişin bize ulaştı. Ödeme bilgilerini kısa süre içinde WhatsApp’tan sana yazacağız.',
+          sentTo: function (t) { return 'Yazacağımız numara: ' + t; }, waToo: 'Acelen varsa WhatsApp’tan da yaz', summary: 'Sipariş özeti',
+          payT2: 'Ödeme nasıl yapılır?', pay2: 'Siparişini gönder; ödeme bilgilerini WhatsApp’tan sana yazalım. Ödeme onaylanınca kargoya veriyoruz.' },
     en: { cart: 'Cart', add: 'Add to cart', added: ' added to cart', addedBtn: 'Added ✓', pcs: function (n) { return n + (n === 1 ? ' pc' : ' pcs'); },
           remove1: 'Remove from cart', dec: 'One less', inc: 'One more', items: ' items', delivery: 'Delivery details', empty: 'Your cart is empty',
           emptyHint: 'Tap “Add to cart” on the products you like.', back2shop: 'Back to shopping', colour: ' colour', less: 'Decrease', more: 'Increase',
@@ -89,7 +93,10 @@
           mHello: 'Hello Basbaya! I’d like to order from your website 🛒', mNo: 'Order no: ', mSub: 'Subtotal: ', mDeal: 'Offer', mShip: 'Shipping: ',
           mTotal: 'Total: ', mName: 'Name: ', mPhone: 'Phone: ', mAddr: 'Address: ', mNote: 'Note: ', mBye: 'Please send me the payment details.',
           ready: 'Order ready', last: 'Last step: send it on WhatsApp', lastHint: 'Your message is ready, just tap “Send”. We’ll reply with the payment details on WhatsApp.',
-          wa: 'Send on WhatsApp', waFail: 'If WhatsApp doesn’t open, message us: +90 531 564 56 23', close: 'Close', closeX: 'Close' }
+          wa: 'Send on WhatsApp', waFail: 'If WhatsApp doesn’t open, email us: info@basbaya.com', close: 'Close', closeX: 'Close',
+          sending: 'Sending…', sentT: 'Order received', sent: 'Your order has reached us. We’ll message you the payment details on WhatsApp shortly.',
+          sentTo: function (t) { return 'We’ll message: ' + t; }, waToo: 'In a hurry? Message us on WhatsApp too', summary: 'Order summary',
+          payT2: 'How do I pay?', pay2: 'Send your order and we’ll message you the payment details on WhatsApp. We ship after payment is confirmed. We deliver within Türkiye only.' }
   };
   function lang() { return /^en/i.test(document.documentElement.lang || '') ? 'en' : 'tr'; }
   function T(k) { return STR[lang()][k]; }
@@ -228,6 +235,10 @@
     '.bbk-price{font-weight:700;font-size:18px;color:#0A1433;white-space:nowrap}' +
     '.bbk-addbtn{display:flex;align-items:center;justify-content:center;gap:6px;height:46px;padding:0 18px;border-radius:10px;background:#F27A1A;color:#fff;font-weight:600;font-size:15px;cursor:pointer;white-space:nowrap;transition:background-color .2s;box-sizing:border-box}' +
     '.bbk-addbtn:hover{background:#D9650C}.bbk-addbtn:focus-visible{outline:3px solid #0A1433;outline-offset:2px}' +
+    '.bbk-okic{width:56px;height:56px;border-radius:50%;background:#1FA855;color:#fff;font-size:28px;display:grid;place-items:center;margin:8px auto 10px}' +
+    '.bbk-sum{text-align:left;margin-top:8px}.bbk-sum summary{cursor:pointer;font-size:14px;font-weight:600;color:#0A1433;padding:6px 0}' +
+    '.bbk-walink{display:block;text-align:center;margin-top:12px;font-size:14px;color:#1A8A4A;font-weight:600}' +
+    '.bbk-btn[disabled]{opacity:.7;cursor:progress}' +
     '.bbk-deal{display:inline-block;vertical-align:middle;font-size:12px;font-weight:700;color:#fff;background:#F27A1A;border-radius:999px;padding:2px 8px;margin-left:4px;white-space:nowrap}' +
     '.bbk-ok-flash{background:#1FA855!important;color:#fff!important}' +
     '@keyframes bbkBump{0%{transform:scale(1)}30%{transform:scale(1.18)}60%{transform:scale(.96)}100%{transform:scale(1)}}' +
@@ -435,7 +446,8 @@
         '<label class="bbk-ck"><input type="checkbox" name="onay"' + (draft.onay ? ' checked' : '') + '><span>' +
           T('legal')(legalLink('info', T('legalA')), legalLink('sales', T('legalB'))) + '</span></label>' +
         '<div class="bbk-err" role="alert"></div>' +
-        '<div class="bbk-note"><b>' + T('payT') + '</b><br>' + T('pay') + '</div>' +
+        '<input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">' +
+        '<div class="bbk-note"><b>' + T('payT') + '</b><br>' + (CFG.orderApi ? T('pay2') : T('pay')) + '</div>' +
       '</form>';
     var form = $('form', bd);
     form.addEventListener('input', function (e) { var el = e.target; var er = $('.bbk-err', bd); if (er) er.textContent = ''; draft[el.name] = el.type === 'checkbox' ? el.checked : el.value; });
@@ -511,17 +523,41 @@
       }).catch(function () {});
     }
 
-    lastOrder = { no: no, url: url, msg: msg };
-    items = []; save();
-    draft = { ad: draft.ad, tel: draft.tel, il: draft.il, ilce: draft.ilce, adres: draft.adres }; // sonraki sipariş için adres hatırlansın (sadece bu oturum)
-    step = 'done'; render();
-    // Gerçek sitede WhatsApp'ı otomatik açmayı dene; engellenirse butondan açılır.
-    try { var w = window.open(url, '_blank', 'noopener'); if (w) w.opener = null; } catch (e) {}
+    var finish = function (sent) {
+      lastOrder = { no: no, url: url, msg: msg, sent: sent, tel: r.tel };
+      items = []; save();
+      draft = { ad: draft.ad, tel: draft.tel, il: draft.il, ilce: draft.ilce, adres: draft.adres };
+      step = 'done'; render();
+      // Telegram'a gitmediyse eskisi gibi WhatsApp'ı açmayı dene; engellenirse butondan açılır.
+      if (!sent) { try { var w = window.open(url, '_blank', 'noopener'); if (w) w.opener = null; } catch (e) {} }
+    };
+    if (CFG.orderApi) {
+      var btn = ft.querySelector('[data-act=submit]'); if (btn) { btn.disabled = true; btn.textContent = T('sending'); }
+      var body = { no: no, lang: lang(), website: draft.website || '', name: draft.ad, phone: r.tel, city: draft.il, district: draft.ilce,
+                   address: draft.adres, note: draft.not || '', items: items.map(function (i) { return { id: i.id, variant: i.variant, qty: i.qty }; }) };
+      if (CFG.orderApi === 'demo') { setTimeout(function () { finish(true); }, 700); return; }
+      fetch(CFG.orderApi, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+        .then(function (res) { return res.json().catch(function () { return {}; }).then(function (j) { finish(!!(res.ok && j.ok)); }); })
+        .catch(function () { finish(false); });
+      return;
+    }
+    finish(false);
   }
 
   function renderDone() {
-    $('#bbk-title', root).textContent = T('ready');
     var o = lastOrder;
+    if (o.sent) {   // Sipariş Telegram'a ulaştı: müşterinin WhatsApp açmasına gerek yok
+      $('#bbk-title', root).textContent = T('sentT');
+      bd.innerHTML = '<div class="bbk-ok"><div class="bbk-okic" aria-hidden="true">✓</div><b style="font-size:18px">' + T('sentT') + '</b>' +
+        '<p class="bbk-hint" style="font-size:14px">' + T('sent') + '</p>' +
+        '<div class="no">' + esc(o.no) + '</div>' +
+        '<p class="bbk-hint">' + esc(T('sentTo')(o.tel)) + '</p>' +
+        '<details class="bbk-sum"><summary>' + T('summary') + '</summary><div class="bbk-pre">' + esc(o.msg) + '</div></details></div>';
+      ft.innerHTML = '<button class="bbk-btn" type="button" data-act="close">' + T('close') + '</button>' +
+        '<a class="bbk-walink" href="' + esc(o.url) + '" target="_blank" rel="noopener">' + T('waToo') + '</a>';
+      return;
+    }
+    $('#bbk-title', root).textContent = T('ready');
     bd.innerHTML = '<div class="bbk-ok"><b style="font-size:17px">' + T('last') + '</b>' +
       '<p class="bbk-hint">' + T('lastHint') + '</p>' +
       '<div class="no">' + esc(o.no) + '</div>' +

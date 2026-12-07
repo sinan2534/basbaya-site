@@ -226,7 +226,7 @@ btn.disabled=true;var old=btn.textContent;btn.textContent=M.sending;
 (function(){var d=new FormData(f);if(d.get('bot-field'))return Promise.resolve({ok:true});d.delete('bot-field');d.set('_subject','Basbaya web formu: yedek-parca');d.set('_template','table');d.set('_captcha','false');return fetch('https://formsubmit.co/ajax/info@basbaya.com',{method:'POST',body:d,headers:{Accept:'application/json'}});})().then(function(r){if(!r.ok)throw 0;f.hidden=true;ok.hidden=false;ok.scrollIntoView({block:'center',behavior:'smooth'});}).catch(function(){ne.hidden=false;}).then(function(){btn.disabled=false;btn.textContent=old;});});
 document.getElementById('yp-again').addEventListener('click',function(){f.reset();f.hidden=false;ok.hidden=true;});
 })();</script>
-<script src="/assets/js/bb-cart.js?v=4" defer></script><script src="/assets/js/bb-chat.js" defer></script>
+<script src="/assets/js/bb-cart.js?v=6" defer></script><script src="/assets/js/bb-chat.js" defer></script>
 <script src="/assets/js/bb-vision.js?v=3" defer data-bbv="1"></script>
 </body>
 </html>
