@@ -1,5 +1,6 @@
 /*!
- * bb-cart.js — Basbaya sepet + WhatsApp siparişi
+ * bb-cart.js — Basbaya sepet + sipariş (Telegram + e-posta)
+ * bb-catalog.js yüklüyse Trendyol'daki tüm ürünler sepete eklenebilir (renge göre fiyat: vprice).
  * Bağımsız çalışır (React build'ine dokunmaz). Kullanım:
  *   index.html'de </body>'den önce: script etiketi, src="/assets/js/bb-cart.js", defer
  *   Basbaya 3D sayfasındaki Trendyol ürün kartlarına fiyat + "Sepete ekle" otomatik eklenir
@@ -43,6 +44,25 @@
     }
   };
   var CFG = merge(DEFAULTS, window.BB_CART_CONFIG || {});
+  // bb-catalog.js (Trendyol'dan üretilen tüm ürünler) yüklüyse ürün listesine eklenir.
+  (function (cat) {
+    if (!cat || !cat.products) return;
+    var base = cat.img || 'https://cdn.dsmcdn.com/';
+    function url(p, size) {
+      var full = p.replace('/P/', '/prod/QC_PREP/').replace('/E/', '/prod/QC_ENRICHMENT/').replace('/Q/', '/prod/QC/') + '/1_org_zoom.jpg';
+      return base + (size ? 'mnresize/' + size + '/' : '') + full;
+    }
+    CFG.imgUrl = url;
+    Object.keys(cat.products).forEach(function (id) {
+      var c = cat.products[id], cur = CFG.products[id] || {}, p = merge(cur, {});
+      ['name', 'en', 'cat', 'price', 'vprice', 'tprice', 'tvprice', 'cid', 'vcid', 'stock', 'vstock', 'cardVariant'].forEach(function (k) { if (c[k] != null) p[k] = c[k]; });
+      if (c.variants && !(cur.variants && cur.variantImg)) p.variants = c.variants;
+      p.imgs = c.imgs; p.vimg = c.vimg;
+      if (!p.img) p.img = url((c.imgs || c.vimg[c.variants[0]])[0], '400/600');
+      if (c.vimg && !cur.variantImg) { p.variantImg = {}; c.variants.forEach(function (v) { p.variantImg[v] = url(c.vimg[v][0], '400/600'); }); }
+      CFG.products[id] = p;
+    });
+  })(window.BB_CATALOG);
 
   function merge(a, b) {
     var o = {}, k;
@@ -59,7 +79,9 @@
   })();
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   /* ---------- DİL (sayfanın <html lang> değerine göre: tr / en) ---------- */
-  var COLOR_EN = { 'Siyah': 'Black', 'Beyaz': 'White', 'Lacivert': 'Navy', 'Turuncu': 'Orange', 'Yeşil': 'Green', 'Mor': 'Purple' };
+  var COLOR_EN = { 'Siyah': 'Black', 'Beyaz': 'White', 'Lacivert': 'Navy', 'Turuncu': 'Orange', 'Yeşil': 'Green', 'Mor': 'Purple',
+    'Kahverengi': 'Brown', 'Gri': 'Grey', 'Haki': 'Khaki', 'Bej': 'Beige', 'Pembe': 'Pink', 'Krem': 'Cream', 'Kırmızı': 'Red', 'Sarı': 'Yellow',
+    'Mavi': 'Blue', 'Turkuaz': 'Turquoise', 'Çok Renkli': 'Multicolour', 'Antrasit': 'Anthracite', 'Kobalt Mavi': 'Cobalt Blue' };
   var STR = {
     tr: { cart: 'Sepetim', add: 'Sepete ekle', added: ' sepete eklendi', addedBtn: 'Eklendi ✓', pcs: function (n) { return n + ' Adet'; },
           remove1: 'Sepetten çıkar', dec: 'Bir azalt', inc: 'Bir arttır', items: ' ürün', delivery: 'Teslimat bilgileri', empty: 'Sepetin boş',
@@ -103,7 +125,7 @@
   function lang() { return /^en/i.test(document.documentElement.lang || '') ? 'en' : 'tr'; }
   function T(k) { return STR[lang()][k]; }
   function pname(p) { return lang() === 'en' && p.en ? p.en : p.name; }
-  function vname(v) { return lang() === 'en' ? (COLOR_EN[v] || v) : v; }
+  function vname(v) { return lang() === 'en' ? (COLOR_EN[v] || String(v).split(/([\/-])/).map(function (x) { return COLOR_EN[x] || x; }).join('')) : v; }
   function dlabel(d) { return lang() === 'en' && d.en ? d.en : d.label; }
   function $(sel, root) { return (root || document).querySelector(sel); }
   function lineKey(id, v) { return id + '|' + (v || ''); }
@@ -118,7 +140,12 @@
   function load() {
     try {
       var raw = JSON.parse(localStorage.getItem(CFG.storageKey) || '[]');
-      return Array.isArray(raw) ? raw.filter(function (i) { return CFG.products[i.id] && CFG.products[i.id].price != null && i.qty > 0; }) : [];
+      return Array.isArray(raw) ? raw.filter(function (i) { return CFG.products[i.id] && CFG.products[i.id].price != null && i.qty > 0; }).map(function (i) {
+        var p = CFG.products[i.id];
+        if (p.variants && p.variants.length && p.variants.indexOf(i.variant) < 0) i.variant = p.cardVariant || p.variants[0];
+        if (!p.variants) i.variant = '';
+        return i;
+      }) : [];
     } catch (e) { return []; }
   }
   function save() { try { localStorage.setItem(CFG.storageKey, JSON.stringify(items)); } catch (e) {} render(); }
@@ -126,7 +153,7 @@
   function add(id, variant, qty) {
     var p = CFG.products[id];
     if (!p || p.price == null) { console.warn('[bb-cart] Ürün yok ya da fiyatı girilmemiş:', id); return false; }
-    if (p.variants && p.variants.length && p.variants.indexOf(variant) < 0) variant = p.variants[0];
+    if (p.variants && p.variants.length && p.variants.indexOf(variant) < 0) variant = p.cardVariant && p.variants.indexOf(p.cardVariant) > -1 ? p.cardVariant : p.variants[0];
     if (!p.variants) variant = '';
     qty = Math.max(1, parseInt(qty, 10) || 1);
     var k = lineKey(id, variant), line = items.filter(function (i) { return lineKey(i.id, i.variant) === k; })[0];
@@ -149,6 +176,8 @@
     save();
   }
   function r2(n) { return Math.round(n * 100) / 100; }
+  // Renge göre fiyat farkı varsa (vprice) o fiyat, yoksa ürünün fiyatı
+  function priceOf(p, v) { return p.vprice && v && p.vprice[v] != null ? p.vprice[v] : p.price; }
   // Kampanya indirimi (ör. 3 al 2 öde): ürün bazında, tüm renkler birlikte sayılır
   function deals() {
     var qty = {}, out = [];
@@ -161,7 +190,7 @@
     return out;
   }
   function totals() {
-    var sub = r2(items.reduce(function (s, i) { return s + CFG.products[i.id].price * i.qty; }, 0));
+    var sub = r2(items.reduce(function (s, i) { return s + priceOf(CFG.products[i.id], i.variant) * i.qty; }, 0));
     var ds = deals(), disc = r2(ds.reduce(function (s, d) { return s + d.amount; }, 0));
     var net = r2(sub - disc);
     var ship = net === 0 || net >= CFG.freeShippingThreshold ? 0 : CFG.shippingFee;
@@ -408,8 +437,8 @@
       var vsel = p.variants && p.variants.length
         ? '<select class="bbk-var" data-k="' + k + '" aria-label="' + esc(pname(p)) + T('colour') + '">' + p.variants.map(function (v) { return '<option value="' + esc(v) + '"' + (v === i.variant ? ' selected' : '') + '>' + esc(vname(v)) + '</option>'; }).join('') + '</select> · '
         : '';
-      return '<div class="bbk-ln"><div class="bbk-it">' + (img ? '<img src="' + esc(img) + '" alt="">' : '') + '<div><b>' + esc(pname(p)) + '</b><br><small>' + vsel + esc(money(p.price)) + '</small>' + (p.deal ? ' <span class="bbk-deal">' + esc(dlabel(p.deal)) + '</span>' : '') + '</div></div>' +
-        '<div class="bbk-pr">' + esc(money(p.price * i.qty)) + '</div>' +
+      return '<div class="bbk-ln"><div class="bbk-it">' + (img ? '<img src="' + esc(img) + '" alt="">' : '') + '<div><b>' + esc(pname(p)) + '</b><br><small>' + vsel + esc(money(priceOf(p, i.variant))) + '</small>' + (p.deal ? ' <span class="bbk-deal">' + esc(dlabel(p.deal)) + '</span>' : '') + '</div></div>' +
+        '<div class="bbk-pr">' + esc(money(priceOf(p, i.variant) * i.qty)) + '</div>' +
         '<div class="bbk-q"><button type="button" data-act="dec" data-k="' + k + '" aria-label="' + T('less') + '">−</button><span>' + i.qty + '</span>' +
         '<button type="button" data-act="inc" data-k="' + k + '" aria-label="' + T('more') + '">+</button></div>' +
         '<button class="bbk-rm" type="button" data-act="rm" data-k="' + k + '">' + T('rm') + '</button></div>';
@@ -506,7 +535,7 @@
   function buildMessage(no, t, d, tel) {
     var lines = items.map(function (i) {
       var p = CFG.products[i.id];
-      return '• ' + pname(p) + (i.variant ? ' (' + vname(i.variant) + ')' : '') + ' x' + i.qty + ' — ' + money(p.price * i.qty);
+      return '• ' + pname(p) + (i.variant ? ' (' + vname(i.variant) + ')' : '') + ' x' + i.qty + ' — ' + money(priceOf(p, i.variant) * i.qty);
     });
     return [
       T('mHello'),
@@ -727,8 +756,9 @@
       var p = CFG.products[id], el = document.createElement('span');
       el.className = 'bbk-buy'; el.setAttribute('data-id', id);
       el.setAttribute('data-lang', lang());
-      el.innerHTML = '<span class="bbk-price">' + esc(money(p.price)) + (p.deal ? ' <span class="bbk-deal">' + esc(dlabel(p.deal)) + '</span>' : '') + '</span>' +
-        '<span class="bbk-step" data-id="' + esc(id) + '"></span>';
+      var cv = p.cardVariant && p.variants && p.variants.indexOf(p.cardVariant) > -1 ? p.cardVariant : null;
+      el.innerHTML = '<span class="bbk-price">' + esc(money(priceOf(p, cv))) + (p.deal ? ' <span class="bbk-deal">' + esc(dlabel(p.deal)) + '</span>' : '') + '</span>' +
+        '<span class="bbk-step" data-id="' + esc(id) + '"' + (cv ? ' data-variant="' + esc(cv) + '"' : '') + '></span>';
       a.appendChild(el);
     });
     renderSteps();
@@ -739,7 +769,7 @@
     add: add, open: function () { if (root) open(); }, close: function () { if (root) close(); },
     clear: function () { items = []; save(); },
     items: function () { return JSON.parse(JSON.stringify(items)); },
-    totals: totals, config: CFG, toast: toast, flash: flash, refresh: function () { renderSteps(); }, _buildMessage: buildMessage
+    totals: totals, config: CFG, priceOf: priceOf, money: function (n) { return money(n); }, vname: vname, toast: toast, flash: flash, refresh: function () { renderSteps(); }, _buildMessage: buildMessage
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();

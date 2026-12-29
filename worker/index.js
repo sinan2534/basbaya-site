@@ -11,17 +11,73 @@
 
 // Fiyatlar sunucuda da tutulur: tarayıcıdan gelen fiyata güvenmeyiz, toplamı burada hesaplarız.
 // (bb-cart.js'teki kataloğun aynısı; fiyat değişirse iki yerde de güncelle)
+// Ürün kataloğu — sitedeki bb-catalog.js ile aynı (tools/build_catalog.py üretir). Fiyatlar TL, KDV dahil.
+// vprice: renge göre farklı fiyat; variants: geçerli renkler.
 const CATALOG = {
-  'kaktus-kulaklik-standi': { name: 'Kaktüs Kulaklık Standı', price: 899.90 },
-  'bardak-tutucu': { name: 'Masa Kenarı Bardak Tutucu', price: 799.90 },
-  'telefon-tablet-standi': { name: 'Telefon ve Tablet Standı', price: 149.90 },
-  'oyun-kolu-standi': { name: "Oyun Kolu Standı (2'li)", price: 699.90 },
-  'black-hole-tutsuluk': { name: 'Black Hole Tütsülük', price: 399.90 },
-  'kargo-ucagi-kiti': { name: 'Kargo Uçağı Maket Kiti', price: 899.99 },
-  'doner-kalp-anahtarlik': { name: '360° Döner Kalp Anahtarlık', price: 99.90, deal: { buy: 3, pay: 2 } },
-  'planetary-gear-fidget': { name: 'Planetary Gear Dişli Fidget', price: 299.90 },
-  'katlanabilir-stand': { name: 'Katlanabilir Masaüstü Telefon Standı', price: 249.90 }
+  "kaktus-kulaklik-standi": {"name": "Kaktüs Kulaklık Standı ve Saat Tutucu Hazneli Masaüstü Organizer", "price": 899.9, "variants": ["Lacivert", "Pembe", "Siyah", "Haki"]},
+  "bardak-tutucu": {"name": "Masa Kenarına Takılan Vidalı Bardak Tutucu, Kupa Tutacağı", "price": 799.9, "variants": ["Beyaz/Kobalt Mavi", "Antrasit/Krem"]},
+  "telefon-tablet-standi": {"name": "Masaüstü Telefon & Tablet Standı", "price": 149.9, "variants": ["Siyah", "Beyaz", "Lacivert", "Turuncu", "Yeşil", "Mor"]},
+  "oyun-kolu-standi": {"name": "PS5 DualSense Uyumlu 2'lü Oyun Kolu Standı - 3D Baskı", "price": 699.9},
+  "black-hole-tutsuluk": {"name": "Black Hole – Kara Delik Tasarımlı Dekoratif Tütsülük", "price": 399.9},
+  "kargo-ucagi-kiti": {"name": "Askeri Kargo Uçağı Maketi – Kit Kart, Kendin Birleştir, Standlı 3D Baskı Uçak Modeli", "price": 899.99, "variants": ["Gri", "Haki"]},
+  "doner-kalp-anahtarlik": {"name": "Gyroscopic 360° Döner Kalp Fidget Anahtarlık", "price": 99.9, "variants": ["Lacivert", "Çok Renkli", "Sarı", "Kırmızı"], "deal": {"buy": 3, "pay": 2}},
+  "planetary-gear-fidget": {"name": "Planetary Gear Döner Dişli Fidget Oyuncağı", "price": 299.9},
+  "katlanabilir-stand": {"name": "Katlanabilir Masaüstü Telefon Standı Kompakt Taşınabilir Telefon Tutucu", "price": 249.9},
+  "yusufcuk-anahtarlik": {"name": "Dragonfly – Eklemli Yusufçuk Anahtarlık", "price": 102.9, "vprice": {"Yeşil": 125.9, "Çok Renkli": 134.9, "Mavi": 125.9}, "variants": ["Yeşil", "Çok Renkli", "Turkuaz", "Mavi"]},
+  "yusufcuk-anahtarlik-10lu-set": {"name": "Dragonfly – Eklemli Yusufçuk Anahtarlık 10'lu Set Karışık Renk", "price": 899.9},
+  "gyroscopic-pati-anahtarlik": {"name": "Gyroscopic 360° Döner Pati Anahtarlık", "price": 134.9, "vprice": {"Çok Renkli": 152.9}, "variants": ["Lacivert", "Kırmızı", "Çok Renkli", "Sarı"]},
+  "eklemli-fidget-kup": {"name": "Eklemli Fidget Stres Küpü", "price": 125.9, "vprice": {"Çok Renkli": 134.9}, "variants": ["Turuncu", "Beyaz", "Siyah", "Turkuaz", "Mor", "Çok Renkli"]},
+  "dudu-bubu-anahtarlik": {"name": "Dudu & Bubu Sevimli İkili 3D Anahtarlık Seti", "price": 494.9},
+  "kulaklik-askisi": {"name": "Masaya Monte Kulaklık Askısı – Vidalı Masa Altı Kulaklık Standı", "price": 1169.9, "variants": ["Antrasit-Turuncu", "Bej-Gri", "Bej-Lacivert", "Siyah-Sarı", "Bej-Sarı", "Bej-Siyah"]},
+  "kablo-duzenleyici": {"name": "Masa Kenarı Vidalı Kablo Düzenleyici 3 Yuvalı Sürgülü Kilitli Şarj Kablosu Tutucu", "price": 764.9, "variants": ["Mavi", "Gri"]},
+  "mini-cop-kutusu": {"name": "Döner Kapaklı Dekoratif Masaüstü Mini Çöp Kutusu – Ofis, Makyaj Masası ve Tezgah Üstü", "price": 764.9, "variants": ["Beyaz", "Bej", "Pembe", "Siyah"]},
+  "kartvizitlik": {"name": "Kişiselleştirilebilir Masaüstü Kartvizitlik – 3D Baskı", "price": 179.9, "variants": ["Siyah", "Lacivert", "Gri"]},
+  "mont-kalemlik": {"name": "Şişme Mont Tasarımlı Masaüstü Kalemlik Dekoratif Organizer", "price": 628.9, "vprice": {"Yeşil": 629.9, "Bej": 629.9, "Turuncu": 629.9, "Pembe": 629.9, "Siyah": 629.9, "Beyaz": 629.9, "Lacivert": 629.9, "Gri": 629.9, "Kırmızı": 629.9, "Mor": 629.9, "Sarı": 629.9}, "variants": ["Yeşil", "Bej", "Turuncu", "Pembe", "Siyah", "Beyaz", "Lacivert", "Haki", "Gri", "Kırmızı", "Mor", "Sarı"]},
+  "kumanda-duzenleyici": {"name": "3 Bölmeli Kumanda Düzenleyici Masaüstü Kumandalık Organizer Bej", "price": 539.9},
+  "tablet-standi-hazneli": {"name": "Masaüstü Tablet Standı ve Tutucu – Düzenleyici Hazneli 3D Baskı Tabletlik", "price": 809.9},
+  "oyun-kolu-standi-tekli": {"name": "PS5 DualSense Uyumlu Oyun Kolu Standı", "price": 449.9},
+  "dji-mini-5-pro-stand": {"name": "DJI Mini 5 Pro Display Stand – Drone Sergileme Standı", "price": 719.9},
+  "yan-sehpa": {"name": "Modern Minimalist Yan Sehpa – Kum Saati Formu Dekoratif Komodin", "price": 3778.9, "variants": ["Kahverengi", "Yeşil", "Bej", "Lacivert"]},
+  "gta-vi-palmiye": {"name": "GTA VI Palmiye Logosu – 3D Dekoratif Masaüstü Anıtı", "price": 989.9},
+  "flexsphere": {"name": "FlexSphere – 3D Baskı Esnek Geometrik Küre | 21,5 cm", "price": 2699.9, "variants": ["Lacivert", "Pembe"]},
+  "dragon-egg-set": {"name": "Dragon Egg Set – 35 cm Eklemli Ejderha ve Açılabilir Yumurtası", "price": 962.9},
+  "twisty-dragon-egg": {"name": "Twisty Dragon Egg – Eklemli Ejderha Yumurtası", "price": 314.9},
+  "kese-vazo": {"name": "Kese Formlu Dekoratif Vazo – Mat Yosun Yeşili", "price": 539.9},
+  "spiral-vazo": {"name": "20 cm Spiral Dekoratif Vazo", "price": 449.9, "variants": ["Mor", "Turuncu", "Beyaz", "Pembe"]},
+  "porsche-911-gt3-rs": {"name": "Porsche 911 GT3 RS - Örtülü Spor Otomobil Dekoru ve Sergileme Standı", "price": 665.9},
+  "porsche-911-rsr": {"name": "Porsche 911 RSR – Katmanlı Spor Otomobil Dekoru", "price": 314.9},
+  "knightcat-figur": {"name": "KnightCat Şövalye Kedi Dekoratif Figür", "price": 719.9},
+  "orgu-abajur": {"name": "Örgü Dokulu Masa Lambası Abajur LED Ampul Dahil Krem Siyah", "price": 3410.9},
+  "spiral-kure": {"name": "Spiral Küre ve Geçiş Gövdesi – Optik İllüzyon Masaüstü Obje", "price": 404.9},
+  "sonsuzluk-takvimi": {"name": "Sonsuzluk Takvimi – Ayarlanabilir Dekoratif Takvim", "price": 404.9, "variants": ["Mavi", "Yeşil", "Siyah", "Kahverengi"]},
+  "dekoratif-sonsuz-takvim": {"name": "Dekoratif Sonsuz Takvim – Ayarlanabilir Masaüstü Takvim", "price": 1394.9},
+  "icecek-tasiyici-kutu": {"name": "Retro 4 Bölmeli Kapaklı Kutu İçecek Taşıyıcı – Saplı Mini Piknik ve Kamp Kutusu", "price": 1169.9},
+  "limon-cupcake-standi": {"name": "Limon Tasarımlı Dekoratif Pasta ve Cupcake Sunum Standı", "price": 899.9},
+  "kek-standi": {"name": "Yivli Ayaklı Kek ve Pasta Sunum Standı Kurabiyelik", "price": 899.9, "variants": ["Pembe", "Haki", "Bej", "Siyah"]},
+  "cocuk-sandalyesi": {"name": "Little Heart Kalpli Çocuk Sandalyesi – Mini Oturma Sandalyesi", "price": 1799.9, "variants": ["Bej-Haki", "Pembe-Beyaz"]},
+  "little-bakery": {"name": "Little Bakery – Mini Pastane Oyun Seti 5 Parça", "price": 872.9, "variants": ["Pastel Dream", "Color Pop"]},
+  "montessori-donen-sekiller": {"name": "Dönen Şekiller Montessori Eşleştirme ve Sıralama Oyuncağı", "price": 1618.9},
+  "robot-quadron-x4": {"name": "Quadron X4 – Hareketli Eklemli 4 Bacaklı Robot Figürü", "price": 764.9},
+  "sliding-puzzle": {"name": "Logical Sliding Puzzle – Mantık ve Renk Eşleştirme Zeka Oyunu", "price": 809.9},
+  "oyuncak-motosiklet": {"name": "Oyuncak Motosiklet 3D Baskı", "price": 809.9},
+  "minihang-bebek-askisi": {"name": "MiniHang – 5'li Bebek Kıyafet Askısı Seti", "price": 296.9},
+  "pencere-stoperi": {"name": "Pencere Stoperi Mandallı Cam Kapanma Önleyici Rüzgar Tutucu Aparat Yeşil", "price": 296.9},
+  "supurge-ucu": {"name": "Ekstra İnce Uzun Süpürge Ucu 25 cm Pencere Rayı ve Dar Aralık Temizleme Aparatı", "price": 449.9},
+  "tiras-makinesi-standi": {"name": "Banyo Düzenleyici Organizer – Tıraş Makinesi ve Başlık Standı, Siyah", "price": 449.9},
+  "bitki-destek-aparati": {"name": "Bitki Gövde 5'li Destek Aparatı Seti 2-5 Dallı Saksı Bitkisi Sabitleyici", "price": 107.9},
+  "taki-kutusu": {"name": "Şeklinde Vidalı Kapaklı Dekoratif Takı Kutusu – Krem Kahverengi", "price": 296.9},
+  "kelebek-toka": {"name": "Kelebek Tarak Toka Krem Mor Topuz Saç Aksesuarı", "price": 134.9},
+  "makyaj-fircasi-organizeri": {"name": "Örgü Dokulu Makyaj Fırçası Organizeri – Dekoratif Masaüstü Düzenleyici", "price": 224.9, "variants": ["Pembe", "Yeşil", "Krem"]},
+  "lip-balm-kutusu": {"name": "Çiçek Desenli Lip Balm & Ruj Taşıma Kutusu – Anahtarlık Halkalı", "price": 134.9, "vprice": {"Krem": 224.9, "Mor": 179.9, "Mavi": 179.9, "Pembe": 179.9, "Lacivert": 143.9}, "variants": ["Krem", "Mor", "Mavi", "Pembe", "Lacivert", "Siyah"]},
+  "sac-kurutma-standi": {"name": "Hair Dryer – Uyumlu Saç Kurutma Makinesi Standı", "price": 1097.9},
+  "tepe-yildizi": {"name": "Örgü Desenli Yılbaşı Ağacı Tepe Yıldızı – Fiyonklu Kırmızı Dekoratif Yılbaşı Süsü", "price": 332.9, "vprice": {"Çok Renkli": 629.9}, "variants": ["Kırmızı", "Çok Renkli"]},
+  "cam-agaci-kase": {"name": "Yılbaşı Çam Ağacı Dekoratif Sunum Kasesi – Büyük Boy", "price": 377.9, "variants": ["Lacivert", "Yeşil", "Kırmızı"]},
+  "yilbasi-sunum-seti": {"name": "Yılbaşı Yıldız ve Çam Ağacı Dekoratif Sunum Seti – 6 Parça", "price": 719.9},
+  "yilbasi-susleri-5li": {"name": "Yılbaşı Ağacı Süsleri – 5'li Dekoratif Set", "price": 179.9},
+  "noel-susleri-5li": {"name": "Yılbaşı Ağacı Süsleri 5'li - Renkli Noel Süs Seti", "price": 539.9},
+  "japandi-geyik-seti": {"name": "Japandi Yılbaşı Geyik Biblo 3'lü Set 18 cm Kırmızı Krem Yeşil Dekoratif Obje", "price": 404.9}
 };
+const priceOf = (p, v) => (p.vprice && v && p.vprice[v] != null ? p.vprice[v] : p.price);
 const FREE_SHIPPING = 750, SHIPPING_FEE = 119;
 
 // 81 il / 973 ilçe (sepetteki listeyle aynı) — il ve ilçe bu listeden olmalı
@@ -91,7 +147,14 @@ async function handleOrder(request, env) {
   // Ürünler: sadece katalogdakiler, adetler 1–99
   const items = (Array.isArray(d.items) ? d.items : []).slice(0, 30)
     .map(i => ({ id: String(i.id || ''), variant: clean(i.variant, 30), qty: Math.min(99, Math.max(1, parseInt(i.qty, 10) || 0)) }))
-    .filter(i => CATALOG[i.id]);
+    .filter(i => CATALOG[i.id])
+    .map(i => {
+      const p = CATALOG[i.id];
+      if (!p.variants) i.variant = '';
+      else if (!p.variants.includes(i.variant)) i.variant = i.variant ? null : '';   // bilinmeyen renk → reddet; boş → "renk belirtilmedi"
+      return i;
+    })
+    .filter(i => i.variant !== null);
   const name = clean(d.name, 80), phone = clean(d.phone, 30), city = clean(d.city, 40), district = clean(d.district, 60);
   const address = clean(d.address, 400), note = clean(d.note, 400), no = clean(d.no, 24), lang = d.lang === 'en' ? 'en' : 'tr';
   if (!items.length || !nameOk(name) || !phoneOk(phone) || !ILLER[city] || !ILLER[city].includes(district) || address.length < 10) {
@@ -101,8 +164,8 @@ async function handleOrder(request, env) {
   // Toplamı sunucuda hesapla
   let sub = 0, disc = 0; const qtyById = {};
   const lines = items.map(i => {
-    const p = CATALOG[i.id]; sub += p.price * i.qty; qtyById[i.id] = (qtyById[i.id] || 0) + i.qty;
-    return `• ${p.name}${i.variant ? ' (' + i.variant + ')' : ''} x${i.qty} — ${tl(r2(p.price * i.qty))}`;
+    const p = CATALOG[i.id], u = priceOf(p, i.variant); sub += u * i.qty; qtyById[i.id] = (qtyById[i.id] || 0) + i.qty;
+    return `• ${p.name}${i.variant ? ' (' + i.variant + ')' : (p.variants ? ' (renk belirtilmedi)' : '')} x${i.qty} — ${tl(r2(u * i.qty))}`;
   });
   const dealLines = [];
   for (const id in qtyById) {
