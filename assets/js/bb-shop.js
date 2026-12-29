@@ -167,7 +167,7 @@
       '</button>' +
       '<span class="bbs-meta">' + dots + '</span>' +
       '<span class="bbs-pr"><b>' + (many ? (lang() === 'en' ? 'from ' : '') : '') + esc(money(pr)) + (many && lang() === 'tr' ? '<small style="font-weight:500;font-size:13px">’den başlayan</small>' : '') + '</b>' +
-        (tp > pr + 0.009 && !many ? '<s>' + esc(T('tyPrice')) + ' ' + esc(money(tp)) + '</s>' : '') + '</span>' +
+        '</span>' +
       '<span class="bbs-act">' + act + '</span>' +
     '</article>';
   }
@@ -265,7 +265,7 @@
       '</div>' +
       '<div class="bbs-info"><span class="bbs-cat">' + esc(catName(p.cat)) + '</span>' +
         '<h3 id="bbs-mt">' + esc(pname(p)) + '</h3>' +
-        '<div class="bbs-bigpr"><b>' + esc(money(pr)) + '</b>' + (tp > pr + 0.009 ? '<s>' + esc(T('tyPrice')) + ' ' + esc(money(tp)) + '</s>' : '') +
+        '<div class="bbs-bigpr"><b>' + esc(money(pr)) + '</b>' +
           (p.deal ? ' <span class="bbk-deal">' + esc(lang() === 'en' && p.deal.en ? p.deal.en : p.deal.label) + '</span>' : '') + '</div>' +
         (p.variants ? '<div><div class="bbs-vl">' + esc(T('color')) + ': <span>' + esc(vname(v)) + '</span></div></div>' +
           '<div class="bbs-sw" role="radiogroup" aria-label="' + esc(T('color')) + '">' + p.variants.map(function (x) {
@@ -274,7 +274,6 @@
         (st != null && st > 0 && st <= 3 ? '<p class="bbs-note" style="color:#B4530C;font-weight:600">' + esc(T('last')(st)) + '</p>' : '') +
         '<div class="bbs-buy"><span class="bbk-step" data-id="' + esc(cur.id) + '"' + (v ? ' data-variant="' + esc(v) + '"' : '') + '></span></div>' +
         '<p class="bbs-note">' + esc(T('made')) + '<br>' + esc(T('ship')) + '</p>' +
-        (cid ? '<a class="bbs-ty" href="https://www.trendyol.com/basbaya/urun-p-' + esc(cid) + '" target="_blank" rel="noopener">' + esc(T('ty')) + ' ↗</a>' : '') +
       '</div>';
     cart().refresh();
     var sw = modal.querySelector('.bbs-sw');
